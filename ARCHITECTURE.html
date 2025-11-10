@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenTelemetry Demo - Microservices Architecture</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .content {
+            padding: 40px;
+        }
+        
+        .section {
+            margin-bottom: 40px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+        }
+        
+        .architecture-diagram {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin: 30px 0;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .layer {
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            border: 2px solid #e0e0e0;
+            background: white;
+        }
+        
+        .layer-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #764ba2;
+            margin-bottom: 15px;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .services {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .service-box {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid;
+            position: relative;
+        }
+        
+        .service-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        
+        .frontend-service {
+            background: #e3f2fd;
+            border-color: #2196F3;
+            color: #1565C0;
+        }
+        
+        .backend-service {
+            background: #fff3e0;
+            border-color: #ff9800;
+            color: #e65100;
+        }
+        
+        .data-service {
+            background: #f3e5f5;
+            border-color: #9c27b0;
+            color: #6a1b9a;
+        }
+        
+        .observability-service {
+            background: #e8f5e9;
+            border-color: #4caf50;
+            color: #2e7d32;
+        }
+        
+        .support-service {
+            background: #fff9c4;
+            border-color: #ffc107;
+            color: #f57f17;
+        }
+        
+        .service-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+        
+        .service-tech {
+            font-size: 0.85em;
+            opacity: 0.8;
+            margin-top: 5px;
+        }
+        
+        .service-port {
+            font-size: 0.75em;
+            margin-top: 5px;
+            padding: 3px 8px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 3px;
+            display: inline-block;
+        }
+        
+        .flow-arrow {
+            text-align: center;
+            font-size: 2em;
+            color: #667eea;
+            margin: 15px 0;
+        }
+        
+        .info-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        
+        .info-card h3 {
+            margin-bottom: 10px;
+            font-size: 1.4em;
+        }
+        
+        .info-card ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .info-card li {
+            padding: 8px 0;
+            padding-left: 25px;
+            position: relative;
+        }
+        
+        .info-card li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            font-weight: bold;
+        }
+        
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-box {
+            width: 30px;
+            height: 30px;
+            border-radius: 5px;
+            border: 2px solid;
+        }
+        
+        .connection-diagram {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border: 2px solid #e0e0e0;
+        }
+        
+        .connection-line {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        
+        .conn-from, .conn-to {
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .conn-arrow {
+            margin: 0 15px;
+            font-size: 1.5em;
+            color: #667eea;
+        }
+        
+        .service-details {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            z-index: 1000;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        
+        .service-details.active {
+            display: block;
+        }
+        
+        .overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 999;
+        }
+        
+        .overlay.active {
+            display: block;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 1.5em;
+            cursor: pointer;
+            color: #667eea;
+        }
+        
+        .detail-title {
+            color: #667eea;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+        
+        .detail-section {
+            margin: 15px 0;
+        }
+        
+        .detail-section h4 {
+            color: #764ba2;
+            margin-bottom: 8px;
+        }
+        
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏗️ OpenTelemetry Demo Architecture</h1>
+            <p>Complete Microservices E-Commerce Application with Observability</p>
+        </header>
+        
+        <div class="content">
+            <!-- Overview Section -->
+            <div class="section">
+                <h2>📋 Architecture Overview</h2>
+                <p>This is a production-grade microservices application demonstrating OpenTelemetry instrumentation. It's an e-commerce platform with <strong>23 microservices</strong> written in 11 different programming languages, complete with observability stack.</p>
+                
+                <div class="info-card">
+                    <h3>🎯 Key Features</h3>
+                    <ul>
+                        <li>Distributed tracing across all services</li>
+                        <li>Metrics collection and monitoring</li>
+                        <li>Log aggregation and analysis</li>
+                        <li>Real-time performance dashboards</li>
+                        <li>Multi-language service mesh</li>
+                        <li>Production-ready patterns</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Legend -->
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-box frontend-service"></div>
+                    <span>Frontend Layer</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box backend-service"></div>
+                    <span>Backend Services</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box data-service"></div>
+                    <span>Data Layer</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box observability-service"></div>
+                    <span>Observability</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-box support-service"></div>
+                    <span>Support Services</span>
+                </div>
+            </div>
+            
+            <!-- Architecture Diagram -->
+            <div class="section">
+                <h2>🎨 Visual Architecture</h2>
+                <div class="architecture-diagram">
+                    
+                    <!-- Layer 1: User/Frontend -->
+                    <div class="layer">
+                        <div class="layer-title">🌐 User Interface Layer</div>
+                        <div class="services">
+                            <div class="service-box frontend-service" onclick="showDetails('frontend')">
+                                <div class="service-name">Frontend</div>
+                                <div class="service-tech">Next.js / React</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box frontend-service" onclick="showDetails('frontend-proxy')">
+                                <div class="service-name">Frontend Proxy</div>
+                                <div class="service-tech">Envoy</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box frontend-service" onclick="showDetails('image-provider')">
+                                <div class="service-name">Image Provider</div>
+                                <div class="service-tech">Go</div>
+                                <div class="service-port">Port: 8081</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flow-arrow">⬇️</div>
+                    
+                    <!-- Layer 2: Core Business Services -->
+                    <div class="layer">
+                        <div class="layer-title">⚙️ Core Business Services</div>
+                        <div class="services">
+                            <div class="service-box backend-service" onclick="showDetails('cart')">
+                                <div class="service-name">Cart Service</div>
+                                <div class="service-tech">.NET / C#</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('product-catalog')">
+                                <div class="service-name">Product Catalog</div>
+                                <div class="service-tech">Go</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('recommendation')">
+                                <div class="service-name">Recommendation</div>
+                                <div class="service-tech">Python</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('checkout')">
+                                <div class="service-name">Checkout</div>
+                                <div class="service-tech">Go</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('currency')">
+                                <div class="service-name">Currency</div>
+                                <div class="service-tech">C++</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('ad')">
+                                <div class="service-name">Ad Service</div>
+                                <div class="service-tech">Java</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flow-arrow">⬇️</div>
+                    
+                    <!-- Layer 3: Transaction Services -->
+                    <div class="layer">
+                        <div class="layer-title">💳 Transaction & Processing</div>
+                        <div class="services">
+                            <div class="service-box backend-service" onclick="showDetails('payment')">
+                                <div class="service-name">Payment</div>
+                                <div class="service-tech">JavaScript / Node.js</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('shipping')">
+                                <div class="service-name">Shipping</div>
+                                <div class="service-tech">Rust</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('email')">
+                                <div class="service-name">Email</div>
+                                <div class="service-tech">Ruby</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('accounting')">
+                                <div class="service-name">Accounting</div>
+                                <div class="service-tech">Go</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('fraud-detection')">
+                                <div class="service-name">Fraud Detection</div>
+                                <div class="service-tech">Kotlin</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                            <div class="service-box backend-service" onclick="showDetails('quote')">
+                                <div class="service-name">Quote</div>
+                                <div class="service-tech">PHP</div>
+                                <div class="service-port">Port: 8080</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flow-arrow">⬇️</div>
+                    
+                    <!-- Layer 4: Data & Messaging -->
+                    <div class="layer">
+                        <div class="layer-title">💾 Data & Messaging Layer</div>
+                        <div class="services">
+                            <div class="service-box data-service" onclick="showDetails('valkey-cart')">
+                                <div class="service-name">Valkey (Redis)</div>
+                                <div class="service-tech">In-Memory Cache</div>
+                                <div class="service-port">Port: 6379</div>
+                            </div>
+                            <div class="service-box data-service" onclick="showDetails('postgresql')">
+                                <div class="service-name">PostgreSQL</div>
+                                <div class="service-tech">Relational DB</div>
+                                <div class="service-port">Port: 5432</div>
+                            </div>
+                            <div class="service-box data-service" onclick="showDetails('kafka')">
+                                <div class="service-name">Kafka</div>
+                                <div class="service-tech">Message Broker</div>
+                                <div class="service-port">Port: 9092</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Layer 5: Observability Stack -->
+                    <div class="layer" style="border-color: #4caf50; background: #f1f8f4;">
+                        <div class="layer-title" style="color: #2e7d32;">📊 Observability Stack</div>
+                        <div class="services">
+                            <div class="service-box observability-service" onclick="showDetails('otel-collector')">
+                                <div class="service-name">OTel Collector</div>
+                                <div class="service-tech">Telemetry Pipeline</div>
+                                <div class="service-port">Port: 4317/4318</div>
+                            </div>
+                            <div class="service-box observability-service" onclick="showDetails('jaeger')">
+                                <div class="service-name">Jaeger</div>
+                                <div class="service-tech">Distributed Tracing</div>
+                                <div class="service-port">Port: 16686</div>
+                            </div>
+                            <div class="service-box observability-service" onclick="showDetails('prometheus')">
+                                <div class="service-name">Prometheus</div>
+                                <div class="service-tech">Metrics Storage</div>
+                                <div class="service-port">Port: 9090</div>
+                            </div>
+                            <div class="service-box observability-service" onclick="showDetails('grafana')">
+                                <div class="service-name">Grafana</div>
+                                <div class="service-tech">Visualization</div>
+                                <div class="service-port">Port: 3000</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Layer 6: Support Services -->
+                    <div class="layer" style="border-color: #ffc107; background: #fffef5;">
+                        <div class="layer-title" style="color: #f57f17;">🔧 Support Services</div>
+                        <div class="services">
+                            <div class="service-box support-service" onclick="showDetails('flagd')">
+                                <div class="service-name">Feature Flags</div>
+                                <div class="service-tech">flagd</div>
+                                <div class="service-port">Port: 8013</div>
+                            </div>
+                            <div class="service-box support-service" onclick="showDetails('load-generator')">
+                                <div class="service-name">Load Generator</div>
+                                <div class="service-tech">Python / Locust</div>
+                                <div class="service-port">Port: 8089</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Service Connections -->
+            <div class="section">
+                <h2>🔗 Key Service Interactions</h2>
+                <div class="connection-diagram">
+                    <h3 style="color: #667eea; margin-bottom: 15px;">Request Flow Example: User Purchase</h3>
+                    
+                    <div class="connection-line">
+                        <div class="conn-from frontend-service">User Browser</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to frontend-service">Frontend Proxy</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to frontend-service">Frontend</div>
+                    </div>
+                    
+                    <div class="connection-line">
+                        <div class="conn-from frontend-service">Frontend</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Product Catalog</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Recommendation</div>
+                    </div>
+                    
+                    <div class="connection-line">
+                        <div class="conn-from frontend-service">Frontend</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Cart Service</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to data-service">Valkey Cache</div>
+                    </div>
+                    
+                    <div class="connection-line">
+                        <div class="conn-from backend-service">Checkout</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Payment</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Fraud Detection</div>
+                    </div>
+                    
+                    <div class="connection-line">
+                        <div class="conn-from backend-service">Checkout</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Shipping</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to backend-service">Email Service</div>
+                    </div>
+                    
+                    <div class="connection-line">
+                        <div class="conn-from backend-service">All Services</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to observability-service">OTel Collector</div>
+                        <div class="conn-arrow">→</div>
+                        <div class="conn-to observability-service">Jaeger / Prometheus</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- How They Work Together -->
+            <div class="section">
+                <h2>🤝 How Services Rescue Each Other</h2>
+                
+                <div class="info-card" style="background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);">
+                    <h3>1. Circuit Breaker Pattern</h3>
+                    <p>If Payment service is down, Checkout service doesn't hang - it fails fast and returns a friendly error, preventing cascade failures.</p>
+                </div>
+                
+                <div class="info-card" style="background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);">
+                    <h3>2. Retry Logic</h3>
+                    <p>When Currency service times out, services automatically retry with exponential backoff, giving it time to recover.</p>
+                </div>
+                
+                <div class="info-card" style="background: linear-gradient(135deg, #4caf50 0%, #388e3c 100%);">
+                    <h3>3. Caching Layer (Valkey)</h3>
+                    <p>Cart service caches data - if database goes down temporarily, users can still view their cart from cache.</p>
+                </div>
+                
+                <div class="info-card" style="background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%);">
+                    <h3>4. Async Messaging (Kafka)</h3>
+                    <p>Email and Accounting services consume events from Kafka - if they're down, messages queue up and process when they recover.</p>
+                </div>
+                
+                <div class="info-card" style="background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);">
+                    <h3>5. Health Checks & Auto-Healing</h3>
+                    <p>Kubernetes continuously monitors service health - if a pod fails, it's automatically restarted. Load balancer routes traffic away from unhealthy instances.</p>
+                </div>
+                
+                <div class="info-card" style="background: linear-gradient(135deg, #00bcd4 0%, #0097a7 100%);">
+                    <h3>6. Distributed Tracing</h3>
+                    <p>OTel Collector traces every request across services - when something breaks, Jaeger shows exactly where and why, helping teams fix issues fast.</p>
+                </div>
+            </div>
+            
+            <!-- Observability Explanation -->
+            <div class="section">
+                <h2>🔍 Observability Stack Explained</h2>
+                
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                    <h3 style="color: #667eea; margin-bottom: 15px;">The Three Pillars of Observability</h3>
+                    
+                    <div style="margin: 15px 0; padding: 15px; background: white; border-left: 4px solid #2196F3; border-radius: 5px;">
+                        <h4 style="color: #2196F3;">📊 Metrics (Prometheus)</h4>
+                        <p>Numerical measurements over time: CPU usage, request rate, error rate, latency percentiles</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>How many requests per second?</li>
+                            <li>What's the 95th percentile latency?</li>
+                            <li>How much memory is used?</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="margin: 15px 0; padding: 15px; background: white; border-left: 4px solid #4caf50; border-radius: 5px;">
+                        <h4 style="color: #4caf50;">🔗 Traces (Jaeger)</h4>
+                        <p>Complete journey of a request through all services: see the entire path and timing of each step</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>Which services did this request touch?</li>
+                            <li>Where did it spend the most time?</li>
+                            <li>Which service caused the error?</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="margin: 15px 0; padding: 15px; background: white; border-left: 4px solid #ff9800; border-radius: 5px;">
+                        <h4 style="color: #ff9800;">📝 Logs (OpenSearch)</h4>
+                        <p>Detailed event records: structured text output from each service for debugging</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>What error message was logged?</li>
+                            <li>What was the user ID in this transaction?</li>
+                            <li>What happened before the crash?</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="margin: 15px 0; padding: 15px; background: white; border-left: 4px solid #9c27b0; border-radius: 5px;">
+                        <h4 style="color: #9c27b0;">📈 Visualization (Grafana)</h4>
+                        <p>Unified dashboard showing all data: charts, graphs, alerts, and real-time monitoring</p>
+                        <ul style="margin-left: 20px; margin-top: 10px;">
+                            <li>See all metrics in beautiful charts</li>
+                            <li>Jump from metrics to traces with one click</li>
+                            <li>Get alerts when things go wrong</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Technology Stack -->
+            <div class="section">
+                <h2>💻 Technology Stack</h2>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;">
+                    <div style="background: #e3f2fd; padding: 20px; border-radius: 10px;">
+                        <h3 style="color: #1565C0;">Languages</h3>
+                        <ul style="list-style: none; padding: 0;">
+                            <li>✓ Go (5 services)</li>
+                            <li>✓ Python (2 services)</li>
+                            <li>✓ JavaScript/Node.js</li>
+                            <li>✓ .NET/C#</li>
+                            <li>✓ Java</li>
+                            <li>✓ Rust</li>
+                            <li>✓ Ruby</li>
+                            <li>✓ PHP</li>
+                            <li>✓ Kotlin</li>
+                            <li>✓ C++</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="background: #f3e5f5; padding: 20px; border-radius: 10px;">
+                        <h3 style="color: #6a1b9a;">Infrastructure</h3>
+                        <ul style="list-style: none; padding: 0;">
+                            <li>✓ Kubernetes</li>
+                            <li>✓ Docker</li>
+                            <li>✓ Envoy Proxy</li>
+                            <li>✓ Helm</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="background: #fff3e0; padding: 20px; border-radius: 10px;">
+                        <h3 style="color: #e65100;">Data Stores</h3>
+                        <ul style="list-style: none; padding: 0;">
+                            <li>✓ PostgreSQL</li>
+                            <li>✓ Valkey (Redis fork)</li>
+                            <li>✓ OpenSearch</li>
+                            <li>✓ Kafka</li>
+                        </ul>
+                    </div>
+                    
+                    <div style="background: #e8f5e9; padding: 20px; border-radius: 10px;">
+                        <h3 style="color: #2e7d32;">Observability</h3>
+                        <ul style="list-style: none; padding: 0;">
+                            <li>✓ OpenTelemetry</li>
+                            <li>✓ Jaeger</li>
+                            <li>✓ Prometheus</li>
+                            <li>✓ Grafana</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+    
+    <!-- Modal Overlay -->
+    <div class="overlay" id="overlay" onclick="closeDetails()"></div>
+    
+    <!-- Service Details Modal -->
+    <div class="service-details" id="serviceDetails">
+        <span class="close-btn" onclick="closeDetails()">×</span>
+        <div id="detailsContent"></div>
+    </div>
+    
+    <script>
+        const serviceInfo = {
+            'frontend': {
+                name: 'Frontend Service',
+                tech: 'Next.js / React / TypeScript',
+                port: '8080',
+                description: 'The main user-facing web application. Built with Next.js for server-side rendering and optimal performance.',
+                responsibilities: [
+                    'Renders the e-commerce UI',
+                    'Handles user interactions',
+                    'Communicates with backend services via gRPC',
+                    'Implements OpenTelemetry auto-instrumentation'
+                ],
+                connections: ['frontend-proxy', 'cart', 'product-catalog', 'recommendation', 'checkout', 'ad', 'currency', 'shipping']
+            },
+            'frontend-proxy': {
+                name: 'Frontend Proxy',
+                tech: 'Envoy Proxy',
+                port: '8080',
+                description: 'Reverse proxy and load balancer sitting in front of the frontend. Provides service mesh capabilities.',
+                responsibilities: [
+                    'Load balancing',
+                    'SSL/TLS termination',
+                    'Request routing',
+                    'Tracing headers propagation'
+                ],
+                connections: ['frontend']
+            },
+            'cart': {
+                name: 'Cart Service',
+                tech: '.NET / C#',
+                port: '8080',
+                description: 'Manages shopping cart operations. Stores cart data in Valkey (Redis) for fast access.',
+                responsibilities: [
+                    'Add/remove items from cart',
+                    'Get cart contents',
+                    'Empty cart after checkout',
+                    'Session management'
+                ],
+                connections: ['valkey-cart', 'product-catalog']
+            },
+            'product-catalog': {
+                name: 'Product Catalog Service',
+                tech: 'Go',
+                port: '8080',
+                description: 'Manages product inventory and information. Serves product data from JSON file.',
+                responsibilities: [
+                    'List all products',
+                    'Get product details',
+                    'Search products',
+                    'Product availability'
+                ],
+                connections: ['frontend', 'recommendation']
+            },
+            'recommendation': {
+                name: 'Recommendation Service',
+                tech: 'Python',
+                port: '8080',
+                description: 'Provides product recommendations based on cart contents and browsing history.',
+                responsibilities: [
+                    'Generate product recommendations',
+                    'ML-based suggestion engine',
+                    'Personalization logic'
+                ],
+                connections: ['product-catalog']
+            },
+            'checkout': {
+                name: 'Checkout Service',
+                tech: 'Go',
+                port: '8080',
+                description: 'Orchestrates the checkout process. Coordinates multiple services to complete the purchase.',
+                responsibilities: [
+                    'Process checkout requests',
+                    'Coordinate payment, shipping, email',
+                    'Order placement',
+                    'Transaction management'
+                ],
+                connections: ['cart', 'payment', 'shipping', 'email', 'currency', 'product-catalog']
+            },
+            'payment': {
+                name: 'Payment Service',
+                tech: 'JavaScript / Node.js',
+                port: '8080',
+                description: 'Simulates payment processing. In production, would integrate with payment gateways.',
+                responsibilities: [
+                    'Process credit card payments',
+                    'Validate payment information',
+                    'Generate transaction IDs',
+                    'Send to fraud detection'
+                ],
+                connections: ['fraud-detection']
+            },
+            'shipping': {
+                name: 'Shipping Service',
+                tech: 'Rust',
+                port: '8080',
+                description: 'Calculates shipping costs and creates shipment records.',
+                responsibilities: [
+                    'Calculate shipping quotes',
+                    'Create shipment tracking',
+                    'Estimate delivery dates'
+                ],
+                connections: ['quote']
+            },
+            'email': {
+                name: 'Email Service',
+                tech: 'Ruby',
+                port: '8080',
+                description: 'Sends order confirmation emails to customers.',
+                responsibilities: [
+                    'Send order confirmations',
+                    'Generate HTML emails',
+                    'Email template rendering'
+                ],
+                connections: []
+            },
+            'currency': {
+                name: 'Currency Service',
+                tech: 'C++',
+                port: '8080',
+                description: 'Converts prices between different currencies.',
+                responsibilities: [
+                    'Currency conversion',
+                    'Exchange rate lookup',
+                    'Multi-currency support'
+                ],
+                connections: []
+            },
+            'ad': {
+                name: 'Ad Service',
+                tech: 'Java',
+                port: '8080',
+                description: 'Serves contextual advertisements based on product categories.',
+                responsibilities: [
+                    'Select relevant ads',
+                    'Ad targeting',
+                    'Click tracking'
+                ],
+                connections: []
+            },
+            'accounting': {
+                name: 'Accounting Service',
+                tech: 'Go',
+                port: '8080',
+                description: 'Consumes order events from Kafka and processes accounting records.',
+                responsibilities: [
+                    'Listen to order events',
+                    'Record transactions',
+                    'Financial reporting'
+                ],
+                connections: ['kafka']
+            },
+            'fraud-detection': {
+                name: 'Fraud Detection Service',
+                tech: 'Kotlin',
+                port: '8080',
+                description: 'Analyzes transactions for potential fraud.',
+                responsibilities: [
+                    'Fraud scoring',
+                    'Risk assessment',
+                    'Transaction validation'
+                ],
+                connections: []
+            },
+            'quote': {
+                name: 'Quote Service',
+                tech: 'PHP',
+                port: '8080',
+                description: 'Provides shipping quotes and insurance calculations.',
+                responsibilities: [
+                    'Generate shipping quotes',
+                    'Calculate insurance',
+                    'Rate comparisons'
+                ],
+                connections: []
+            },
+            'image-provider': {
+                name: 'Image Provider',
+                tech: 'Go',
+                port: '8081',
+                description: 'Serves product images with on-the-fly resizing.',
+                responsibilities: [
+                    'Serve product images',
+                    'Image transformation',
+                    'Caching'
+                ],
+                connections: []
+            },
+            'otel-collector': {
+                name: 'OpenTelemetry Collector',
+                tech: 'Go',
+                port: '4317 (gRPC), 4318 (HTTP)',
+                description: 'Central telemetry collection service. Receives, processes, and exports traces, metrics, and logs.',
+                responsibilities: [
+                    'Receive telemetry from all services',
+                    'Process and batch data',
+                    'Export to Jaeger, Prometheus, OpenSearch',
+                    'Sampling and filtering'
+                ],
+                connections: ['jaeger', 'prometheus', 'opensearch']
+            },
+            'jaeger': {
+                name: 'Jaeger',
+                tech: 'Go',
+                port: '16686',
+                description: 'Distributed tracing system. Visualizes request paths across microservices.',
+                responsibilities: [
+                    'Store trace data',
+                    'Trace visualization',
+                    'Service dependency mapping',
+                    'Performance analysis'
+                ],
+                connections: ['postgresql']
+            },
+            'prometheus': {
+                name: 'Prometheus',
+                tech: 'Go',
+                port: '9090',
+                description: 'Time-series database for metrics. Scrapes metrics from services and stores them.',
+                responsibilities: [
+                    'Metrics collection',
+                    'Time-series storage',
+                    'Query language (PromQL)',
+                    'Alerting rules'
+                ],
+                connections: []
+            },
+            'grafana': {
+                name: 'Grafana',
+                tech: 'TypeScript / React',
+                port: '3000',
+                description: 'Visualization platform. Creates dashboards from Prometheus metrics and Jaeger traces.',
+                responsibilities: [
+                    'Create dashboards',
+                    'Visualize metrics',
+                    'Link metrics to traces',
+                    'Alerting'
+                ],
+                connections: ['prometheus', 'jaeger', 'opensearch']
+            },
+            'kafka': {
+                name: 'Kafka',
+                tech: 'Scala / Java',
+                port: '9092',
+                description: 'Distributed event streaming platform. Enables async communication between services.',
+                responsibilities: [
+                    'Message broker',
+                    'Event streaming',
+                    'Pub/sub messaging',
+                    'Event sourcing'
+                ],
+                connections: []
+            },
+            'valkey-cart': {
+                name: 'Valkey (Redis)',
+                tech: 'C (Redis fork)',
+                port: '6379',
+                description: 'In-memory data store. Used for caching cart data for fast access.',
+                responsibilities: [
+                    'Cart session storage',
+                    'Key-value caching',
+                    'Fast data access'
+                ],
+                connections: []
+            },
+            'postgresql': {
+                name: 'PostgreSQL',
+                tech: 'C',
+                port: '5432',
+                description: 'Relational database. Stores trace data for Jaeger.',
+                responsibilities: [
+                    'Persistent storage',
+                    'Trace data storage',
+                    'ACID transactions'
+                ],
+                connections: []
+            },
+            'flagd': {
+                name: 'Feature Flags (flagd)',
+                tech: 'Go',
+                port: '8013',
+                description: 'Feature flag service using OpenFeature. Enables A/B testing and gradual rollouts.',
+                responsibilities: [
+                    'Feature flag evaluation',
+                    'A/B testing',
+                    'Dynamic configuration',
+                    'Gradual rollouts'
+                ],
+                connections: []
+            },
+            'load-generator': {
+                name: 'Load Generator',
+                tech: 'Python / Locust',
+                port: '8089',
+                description: 'Generates synthetic load on the application. Simulates realistic user traffic.',
+                responsibilities: [
+                    'Simulate user traffic',
+                    'Performance testing',
+                    'Load scenarios',
+                    'Traffic generation'
+                ],
+                connections: ['frontend']
+            }
+        };
+        
+        function showDetails(serviceKey) {
+            const service = serviceInfo[serviceKey];
+            if (!service) return;
+            
+            let connectionsHTML = '';
+            if (service.connections.length > 0) {
+                connectionsHTML = '<ul>';
+                service.connections.forEach(conn => {
+                    connectionsHTML += `<li><code>${conn}</code></li>`;
+                });
+                connectionsHTML += '</ul>';
+            } else {
+                connectionsHTML = '<p>No direct service dependencies</p>';
+            }
+            
+            let responsibilitiesHTML = '<ul>';
+            service.responsibilities.forEach(resp => {
+                responsibilitiesHTML += `<li>${resp}</li>`;
+            });
+            responsibilitiesHTML += '</ul>';
+            
+            const content = `
+                <div class="detail-title">${service.name}</div>
+                <div class="detail-section">
+                    <h4>Technology Stack</h4>
+                    <p><code>${service.tech}</code></p>
+                </div>
+                <div class="detail-section">
+                    <h4>Port</h4>
+                    <p><code>${service.port}</code></p>
+                </div>
+                <div class="detail-section">
+                    <h4>Description</h4>
+                    <p>${service.description}</p>
+                </div>
+                <div class="detail-section">
+                    <h4>Key Responsibilities</h4>
+                    ${responsibilitiesHTML}
+                </div>
+                <div class="detail-section">
+                    <h4>Connects To</h4>
+                    ${connectionsHTML}
+                </div>
+            `;
+            
+            document.getElementById('detailsContent').innerHTML = content;
+            document.getElementById('serviceDetails').classList.add('active');
+            document.getElementById('overlay').classList.add('active');
+        }
+        
+        function closeDetails() {
+            document.getElementById('serviceDetails').classList.remove('active');
+            document.getElementById('overlay').classList.remove('active');
+        }
+        
+        // Close on Escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeDetails();
+            }
+        });
+    </script>
+</body>
+</html>

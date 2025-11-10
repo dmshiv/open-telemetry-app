@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OpenTelemetry Demo - Animated Traffic Flow</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: #fff;
+            overflow-x: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .controls {
+            background: #1a1f3a;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            margin: 5px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+        }
+        
+        .btn.secondary:hover {
+            box-shadow: 0 6px 20px rgba(245, 87, 108, 0.6);
+        }
+        
+        .canvas-container {
+            width: 100%;
+            height: calc(100vh - 180px);
+            position: relative;
+            background: radial-gradient(circle at 50% 50%, #0f1729 0%, #0a0e27 100%);
+            overflow: hidden;
+        }
+        
+        #architectureCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        
+        .legend {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(26, 31, 58, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .legend-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #667eea;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 10px 0;
+            font-size: 0.9em;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            box-shadow: 0 0 10px currentColor;
+        }
+        
+        .info-panel {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(26, 31, 58, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            max-width: 400px;
+        }
+        
+        .info-title {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .info-text {
+            font-size: 0.9em;
+            line-height: 1.6;
+            color: #b8c5d6;
+        }
+        
+        .stats {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(26, 31, 58, 0.95);
+            padding: 15px 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.1);
+            font-family: 'Courier New', monospace;
+        }
+        
+        .stat-item {
+            margin: 8px 0;
+            font-size: 0.95em;
+        }
+        
+        .stat-label {
+            color: #667eea;
+            font-weight: bold;
+        }
+        
+        .stat-value {
+            color: #4ade80;
+            margin-left: 10px;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5em;
+            color: #667eea;
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🚀 OpenTelemetry Demo - Live Traffic Flow</h1>
+        <p>Real-time visualization of microservices communication</p>
+    </div>
+    
+    <div class="controls">
+        <button class="btn" onclick="startAnimation()">▶️ Start Traffic</button>
+        <button class="btn" onclick="stopAnimation()">⏸️ Pause</button>
+        <button class="btn secondary" onclick="simulatePurchase()">🛒 Simulate Purchase</button>
+        <button class="btn secondary" onclick="simulateError()">⚠️ Simulate Error</button>
+        <button class="btn" onclick="resetAnimation()">🔄 Reset</button>
+    </div>
+    
+    <div class="canvas-container">
+        <div class="loading" id="loading">Initializing architecture...</div>
+        <canvas id="architectureCanvas"></canvas>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">Active Requests:</span>
+                <span class="stat-value" id="activeRequests">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Total Processed:</span>
+                <span class="stat-value" id="totalProcessed">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Success Rate:</span>
+                <span class="stat-value" id="successRate">100%</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Avg Latency:</span>
+                <span class="stat-value" id="avgLatency">0ms</span>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <div class="legend-title">Service Types</div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #60a5fa; box-shadow: 0 0 15px #60a5fa;"></div>
+                <span>Frontend Services</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fb923c; box-shadow: 0 0 15px #fb923c;"></div>
+                <span>Backend Services</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #c084fc; box-shadow: 0 0 15px #c084fc;"></div>
+                <span>Data Stores</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4ade80; box-shadow: 0 0 15px #4ade80;"></div>
+                <span>Observability</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #fbbf24; box-shadow: 0 0 15px #fbbf24;"></div>
+                <span>Support Services</span>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <div class="info-title">💡 Current Activity</div>
+            <div class="info-text" id="activityLog">
+                System ready. Click "Start Traffic" to begin simulation.
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const canvas = document.getElementById('architectureCanvas');
+        const ctx = canvas.getContext('2d');
+        let animationId;
+        let isAnimating = false;
+        
+        // Stats
+        let stats = {
+            activeRequests: 0,
+            totalProcessed: 0,
+            successCount: 0,
+            errorCount: 0,
+            latencies: []
+        };
+        
+        // Resize canvas
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        
+        // Service definitions with positions
+        const services = {
+            // Frontend Layer
+            'user': { x: 0.5, y: 0.05, name: 'User', color: '#60a5fa', type: 'frontend', size: 40 },
+            'frontend-proxy': { x: 0.5, y: 0.15, name: 'Frontend Proxy', color: '#60a5fa', type: 'frontend', size: 35 },
+            'frontend': { x: 0.5, y: 0.25, name: 'Frontend', color: '#60a5fa', type: 'frontend', size: 35 },
+            
+            // Business Services Layer
+            'product-catalog': { x: 0.2, y: 0.4, name: 'Product Catalog', color: '#fb923c', type: 'backend', size: 30 },
+            'cart': { x: 0.4, y: 0.4, name: 'Cart', color: '#fb923c', type: 'backend', size: 30 },
+            'recommendation': { x: 0.6, y: 0.4, name: 'Recommendation', color: '#fb923c', type: 'backend', size: 30 },
+            'ad': { x: 0.8, y: 0.4, name: 'Ad Service', color: '#fb923c', type: 'backend', size: 30 },
+            
+            // Checkout Flow
+            'checkout': { x: 0.5, y: 0.55, name: 'Checkout', color: '#fb923c', type: 'backend', size: 35 },
+            'payment': { x: 0.3, y: 0.65, name: 'Payment', color: '#fb923c', type: 'backend', size: 30 },
+            'shipping': { x: 0.5, y: 0.65, name: 'Shipping', color: '#fb923c', type: 'backend', size: 30 },
+            'email': { x: 0.7, y: 0.65, name: 'Email', color: '#fb923c', type: 'backend', size: 30 },
+            
+            // Support Services
+            'currency': { x: 0.15, y: 0.55, name: 'Currency', color: '#fb923c', type: 'backend', size: 25 },
+            'fraud-detection': { x: 0.2, y: 0.75, name: 'Fraud Det.', color: '#fb923c', type: 'backend', size: 25 },
+            'quote': { x: 0.4, y: 0.75, name: 'Quote', color: '#fb923c', type: 'backend', size: 25 },
+            'accounting': { x: 0.6, y: 0.75, name: 'Accounting', color: '#fb923c', type: 'backend', size: 25 },
+            
+            // Data Layer
+            'valkey': { x: 0.25, y: 0.85, name: 'Valkey', color: '#c084fc', type: 'data', size: 30 },
+            'postgresql': { x: 0.45, y: 0.85, name: 'PostgreSQL', color: '#c084fc', type: 'data', size: 30 },
+            'kafka': { x: 0.65, y: 0.85, name: 'Kafka', color: '#c084fc', type: 'data', size: 30 },
+            
+            // Observability
+            'otel-collector': { x: 0.85, y: 0.55, name: 'OTel Collector', color: '#4ade80', type: 'observability', size: 30 },
+            'jaeger': { x: 0.85, y: 0.7, name: 'Jaeger', color: '#4ade80', type: 'observability', size: 25 },
+            'prometheus': { x: 0.93, y: 0.6, name: 'Prometheus', color: '#4ade80', type: 'observability', size: 25 },
+            'grafana': { x: 0.93, y: 0.75, name: 'Grafana', color: '#4ade80', type: 'observability', size: 25 },
+            
+            // Support
+            'flagd': { x: 0.85, y: 0.85, name: 'Feature Flags', color: '#fbbf24', type: 'support', size: 25 },
+            'load-gen': { x: 0.15, y: 0.15, name: 'Load Gen', color: '#fbbf24', type: 'support', size: 25 }
+        };
+        
+        // Connection definitions
+        const connections = [
+            // User flow
+            { from: 'user', to: 'frontend-proxy', weight: 3 },
+            { from: 'frontend-proxy', to: 'frontend', weight: 3 },
+            { from: 'load-gen', to: 'frontend-proxy', weight: 2 },
+            
+            // Frontend to services
+            { from: 'frontend', to: 'product-catalog', weight: 2 },
+            { from: 'frontend', to: 'cart', weight: 2 },
+            { from: 'frontend', to: 'recommendation', weight: 2 },
+            { from: 'frontend', to: 'ad', weight: 1 },
+            { from: 'frontend', to: 'checkout', weight: 2 },
+            { from: 'frontend', to: 'currency', weight: 1 },
+            
+            // Service interactions
+            { from: 'cart', to: 'valkey', weight: 2 },
+            { from: 'recommendation', to: 'product-catalog', weight: 1 },
+            { from: 'checkout', to: 'payment', weight: 2 },
+            { from: 'checkout', to: 'shipping', weight: 2 },
+            { from: 'checkout', to: 'email', weight: 2 },
+            { from: 'checkout', to: 'cart', weight: 1 },
+            { from: 'checkout', to: 'product-catalog', weight: 1 },
+            { from: 'payment', to: 'fraud-detection', weight: 1 },
+            { from: 'shipping', to: 'quote', weight: 1 },
+            { from: 'accounting', to: 'kafka', weight: 1 },
+            { from: 'checkout', to: 'kafka', weight: 1 },
+            
+            // Data persistence
+            { from: 'jaeger', to: 'postgresql', weight: 1 },
+            
+            // Observability (all services send to OTel)
+            { from: 'frontend', to: 'otel-collector', weight: 1, dashed: true },
+            { from: 'cart', to: 'otel-collector', weight: 1, dashed: true },
+            { from: 'checkout', to: 'otel-collector', weight: 1, dashed: true },
+            { from: 'payment', to: 'otel-collector', weight: 1, dashed: true },
+            { from: 'otel-collector', to: 'jaeger', weight: 1 },
+            { from: 'otel-collector', to: 'prometheus', weight: 1 },
+            { from: 'grafana', to: 'prometheus', weight: 1 },
+            { from: 'grafana', to: 'jaeger', weight: 1 }
+        ];
+        
+        // Active packets (animated requests)
+        let packets = [];
+        
+        class Packet {
+            constructor(fromKey, toKey, color = '#60a5fa', isError = false) {
+                this.from = services[fromKey];
+                this.to = services[toKey];
+                this.progress = 0;
+                this.speed = 0.01 + Math.random() * 0.01;
+                this.color = isError ? '#ef4444' : color;
+                this.size = isError ? 8 : 5;
+                this.isError = isError;
+                this.id = Math.random();
+                this.trail = [];
+            }
+            
+            update() {
+                this.progress += this.speed;
+                
+                // Add to trail
+                const x = this.from.x + (this.to.x - this.from.x) * this.progress;
+                const y = this.from.y + (this.to.y - this.from.y) * this.progress;
+                this.trail.push({ x, y, alpha: 1 });
+                
+                // Limit trail length
+                if (this.trail.length > 15) {
+                    this.trail.shift();
+                }
+                
+                // Fade trail
+                this.trail.forEach((point, i) => {
+                    point.alpha = (i + 1) / this.trail.length * 0.5;
+                });
+                
+                return this.progress >= 1;
+            }
+            
+            draw() {
+                const x = this.from.x * canvas.width + (this.to.x - this.from.x) * canvas.width * this.progress;
+                const y = this.from.y * canvas.height + (this.to.y - this.from.y) * canvas.height * this.progress;
+                
+                // Draw trail
+                this.trail.forEach((point) => {
+                    ctx.beginPath();
+                    ctx.arc(point.x * canvas.width, point.y * canvas.height, this.size * 0.6, 0, Math.PI * 2);
+                    ctx.fillStyle = this.color + Math.floor(point.alpha * 255).toString(16).padStart(2, '0');
+                    ctx.fill();
+                });
+                
+                // Draw packet with glow
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = this.color;
+                ctx.beginPath();
+                ctx.arc(x, y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+        
+        function drawService(key, service, pulsePhase = 0) {
+            const x = service.x * canvas.width;
+            const y = service.y * canvas.height;
+            const size = service.size;
+            
+            // Activity indicator (pulse)
+            const pulse = Math.sin(pulsePhase + key.length) * 0.2 + 1;
+            
+            // Glow effect
+            ctx.shadowBlur = 25;
+            ctx.shadowColor = service.color;
+            
+            // Service circle
+            ctx.beginPath();
+            ctx.arc(x, y, size * pulse, 0, Math.PI * 2);
+            
+            // Gradient fill
+            const gradient = ctx.createRadialGradient(x, y, 0, x, y, size);
+            gradient.addColorStop(0, service.color);
+            gradient.addColorStop(1, service.color + '40');
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            
+            // Border
+            ctx.strokeStyle = service.color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.shadowBlur = 0;
+            
+            // Service name
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            
+            // Multi-line text for long names
+            const words = service.name.split(' ');
+            if (words.length > 1) {
+                ctx.fillText(words[0], x, y - 5);
+                ctx.fillText(words.slice(1).join(' '), x, y + 7);
+            } else {
+                ctx.fillText(service.name, x, y);
+            }
+        }
+        
+        function drawConnection(conn) {
+            const from = services[conn.from];
+            const to = services[conn.to];
+            
+            if (!from || !to) return;
+            
+            const x1 = from.x * canvas.width;
+            const y1 = from.y * canvas.height;
+            const x2 = to.x * canvas.width;
+            const y2 = to.y * canvas.height;
+            
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            
+            if (conn.dashed) {
+                ctx.setLineDash([5, 5]);
+            }
+            
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = conn.weight || 1;
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+        
+        function createPurchaseFlow(isError = false) {
+            const flow = [
+                { from: 'user', to: 'frontend-proxy', delay: 0 },
+                { from: 'frontend-proxy', to: 'frontend', delay: 100 },
+                { from: 'frontend', to: 'product-catalog', delay: 200 },
+                { from: 'frontend', to: 'cart', delay: 250 },
+                { from: 'cart', to: 'valkey', delay: 300 },
+                { from: 'frontend', to: 'recommendation', delay: 350 },
+                { from: 'recommendation', to: 'product-catalog', delay: 400 },
+                { from: 'frontend', to: 'ad', delay: 450 },
+                { from: 'frontend', to: 'checkout', delay: 800 },
+                { from: 'checkout', to: 'currency', delay: 900 },
+                { from: 'checkout', to: 'cart', delay: 950 },
+                { from: 'checkout', to: 'payment', delay: 1000 },
+                { from: 'payment', to: 'fraud-detection', delay: 1100 },
+                { from: 'checkout', to: 'shipping', delay: 1200 },
+                { from: 'shipping', to: 'quote', delay: 1300 },
+                { from: 'checkout', to: 'email', delay: 1400 },
+                { from: 'checkout', to: 'kafka', delay: 1500 },
+                { from: 'accounting', to: 'kafka', delay: 1600 },
+                // Observability
+                { from: 'frontend', to: 'otel-collector', delay: 1700 },
+                { from: 'cart', to: 'otel-collector', delay: 1750 },
+                { from: 'checkout', to: 'otel-collector', delay: 1800 },
+                { from: 'otel-collector', to: 'jaeger', delay: 1900 },
+                { from: 'otel-collector', to: 'prometheus', delay: 1950 }
+            ];
+            
+            stats.activeRequests++;
+            updateStats();
+            
+            const startTime = Date.now();
+            
+            flow.forEach(step => {
+                setTimeout(() => {
+                    const color = isError && step.from === 'payment' ? '#ef4444' : services[step.from]?.color || '#60a5fa';
+                    packets.push(new Packet(step.from, step.to, color, isError && step.from === 'payment'));
+                }, step.delay);
+            });
+            
+            // Complete transaction
+            setTimeout(() => {
+                stats.activeRequests--;
+                stats.totalProcessed++;
+                
+                const latency = Date.now() - startTime;
+                stats.latencies.push(latency);
+                if (stats.latencies.length > 100) stats.latencies.shift();
+                
+                if (isError) {
+                    stats.errorCount++;
+                    logActivity('❌ Transaction failed at payment service');
+                } else {
+                    stats.successCount++;
+                    logActivity('✅ Purchase completed successfully');
+                }
+                
+                updateStats();
+            }, 2000);
+        }
+        
+        function createRandomTraffic() {
+            if (!isAnimating) return;
+            
+            // Random service calls
+            const randomFlows = [
+                ['user', 'frontend-proxy'],
+                ['frontend', 'product-catalog'],
+                ['frontend', 'cart'],
+                ['frontend', 'recommendation'],
+                ['cart', 'valkey'],
+                ['frontend', 'ad']
+            ];
+            
+            const flow = randomFlows[Math.floor(Math.random() * randomFlows.length)];
+            packets.push(new Packet(flow[0], flow[1], services[flow[0]].color));
+            
+            // Observability packets
+            if (Math.random() > 0.7) {
+                const obsServices = ['frontend', 'cart', 'checkout', 'payment'];
+                const service = obsServices[Math.floor(Math.random() * obsServices.length)];
+                packets.push(new Packet(service, 'otel-collector', services[service].color));
+            }
+            
+            setTimeout(createRandomTraffic, 500 + Math.random() * 1000);
+        }
+        
+        function updateStats() {
+            document.getElementById('activeRequests').textContent = stats.activeRequests;
+            document.getElementById('totalProcessed').textContent = stats.totalProcessed;
+            
+            const successRate = stats.totalProcessed > 0 
+                ? ((stats.successCount / stats.totalProcessed) * 100).toFixed(1)
+                : '100';
+            document.getElementById('successRate').textContent = successRate + '%';
+            
+            const avgLatency = stats.latencies.length > 0
+                ? Math.round(stats.latencies.reduce((a, b) => a + b, 0) / stats.latencies.length)
+                : 0;
+            document.getElementById('avgLatency').textContent = avgLatency + 'ms';
+        }
+        
+        function logActivity(message) {
+            const log = document.getElementById('activityLog');
+            const timestamp = new Date().toLocaleTimeString();
+            log.innerHTML = `<strong>${timestamp}</strong><br>${message}`;
+        }
+        
+        let pulsePhase = 0;
+        
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            pulsePhase += 0.05;
+            
+            // Draw connections
+            connections.forEach(conn => drawConnection(conn));
+            
+            // Update and draw packets
+            packets = packets.filter(packet => {
+                const finished = packet.update();
+                packet.draw();
+                return !finished;
+            });
+            
+            // Draw services
+            Object.keys(services).forEach(key => {
+                drawService(key, services[key], pulsePhase);
+            });
+            
+            if (isAnimating) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+        
+        function startAnimation() {
+            if (isAnimating) return;
+            isAnimating = true;
+            logActivity('🚀 Traffic simulation started');
+            animate();
+            createRandomTraffic();
+        }
+        
+        function stopAnimation() {
+            isAnimating = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            logActivity('⏸️ Traffic simulation paused');
+        }
+        
+        function simulatePurchase() {
+            logActivity('🛒 Simulating user purchase flow...');
+            createPurchaseFlow(false);
+        }
+        
+        function simulateError() {
+            logActivity('⚠️ Simulating payment failure...');
+            createPurchaseFlow(true);
+        }
+        
+        function resetAnimation() {
+            stopAnimation();
+            packets = [];
+            stats = {
+                activeRequests: 0,
+                totalProcessed: 0,
+                successCount: 0,
+                errorCount: 0,
+                latencies: []
+            };
+            updateStats();
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Redraw static elements
+            connections.forEach(conn => drawConnection(conn));
+            Object.keys(services).forEach(key => {
+                drawService(key, services[key], 0);
+            });
+            
+            logActivity('🔄 System reset. Ready for new simulation.');
+        }
+        
+        // Initialize
+        setTimeout(() => {
+            document.getElementById('loading').style.display = 'none';
+            connections.forEach(conn => drawConnection(conn));
+            Object.keys(services).forEach(key => {
+                drawService(key, services[key], 0);
+            });
+            logActivity('✅ System initialized. Ready to start.');
+        }, 1000);
+        
+        // Auto-start after 2 seconds
+        setTimeout(() => {
+            startAnimation();
+        }, 2000);
+    </script>
+</body>
+</html>
